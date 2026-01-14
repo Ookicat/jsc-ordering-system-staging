@@ -3,6 +3,11 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+    /* Maid Cafe Theme Colors */
+  --maid-cafe-bg-light: #fdf4f5;
+  --maid-cafe-primary: #f06292;
+  --maid-cafe-secondary: #f7a1c4;
 }
 
 @theme inline {
@@ -10,14 +15,13 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+   /* Maid Cafe Theme Colors */
+  --color-maid-cafe-bg-light: var(--maid-cafe-bg-light);
+  --color-maid-cafe-primary: var(--maid-cafe-primary);
+  --color-maid-cafe-secondary: var(--maid-cafe-secondary);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
 
 body {
   background: var(--background);
