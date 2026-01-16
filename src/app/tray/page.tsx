@@ -9,11 +9,16 @@ import React from "react";
 import toast, { Toaster } from "react-hot-toast";
 
 interface CartItem {
-  id: string;
+  id: number;
   name: string;
-  price: number;
+  noServicePrice: number;
+  withServicePrice: number;
   quantity: number;
-  image?: string;
+  category: {
+    id: number;
+    name: string;
+  };
+  imageUrl?: string;
 }
 
 export default function TrayPage() {
@@ -44,7 +49,7 @@ export default function TrayPage() {
     }
   }, [cart, isInitialLoad]);
 
-  const updateQuantity = (itemId: string, delta: number) => {
+  const updateQuantity = (itemId: number, delta: number) => {
     setCart((prevCart) =>
       prevCart.map((item) =>
         item.id === itemId
@@ -54,12 +59,20 @@ export default function TrayPage() {
     );
   };
 
-  const removeItem = (itemId: string) => {
+  const removeItem = (itemId: number) => {
     setCart((prevCart) => prevCart.filter((item) => item.id !== itemId));
   };
 
+  const hasServiceInCart = () => {
+    return cart.some((item) => item.category.name === "Services");
+  };
+
+  const getItemPrice = (item: CartItem) => {
+    return hasServiceInCart() ? item.withServicePrice : item.noServicePrice;
+  };
+
   const getTotalPrice = () => {
-    return cart.reduce((total, item) => total + item.price * item.quantity, 0);
+    return cart.reduce((total, item) => total + getItemPrice(item) * item.quantity, 0);
   };
 
   const handlePlaceOrder = () => {
@@ -78,7 +91,7 @@ export default function TrayPage() {
         tableNumber,
         note,
         items: cart.map((item) => ({
-          menuItemId: parseInt(item.id),
+          menuItemId: item.id,
           quantity: item.quantity,
         })),
         paid: true,
@@ -108,7 +121,7 @@ export default function TrayPage() {
         tableNumber,
         note,
         items: cart.map((item) => ({
-          menuItemId: parseInt(item.id),
+          menuItemId: item.id,
           quantity: item.quantity,
         })),
         paid: false,
@@ -168,11 +181,15 @@ export default function TrayPage() {
                     className="border-[2px] border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maid-cafe-primary"
                   >
                     <option value="" disabled>Chọn bàn...</option>
-                    {[...Array(9)].map((_, i) => (
-                      <option key={i + 1} value={String(i + 1)}>
-                        Bàn {i + 1}
-                      </option>
-                    ))}
+                    {[...Array(9)].map((_, i) => {
+                      const tableNum = i + 1;
+                      const isVIP = tableNum >= 7;
+                      return (
+                        <option key={tableNum} value={String(tableNum)}>
+                          Bàn {tableNum}{isVIP ? ' (VIP)' : ''}
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               </div>
@@ -191,9 +208,19 @@ export default function TrayPage() {
                       Tại quán
                     </button>
                     <button
-                      onClick={() => setOrderType("takeout")}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${orderType === "takeout"
+                      onClick={() => {
+                        if (hasServiceInCart()) {
+                          toast.error("Dịch vụ yêu cầu trải nghiệm tại quán!");
+                        } else {
+                          setOrderType("takeout");
+                        }
+                      }}
+                      disabled={hasServiceInCart()}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                        orderType === "takeout"
                           ? "bg-maid-cafe-primary text-white"
+                          : hasServiceInCart()
+                          ? "bg-gray-200 text-gray-400 cursor-not-allowed"
                           : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                         }`}
                     >
@@ -213,9 +240,9 @@ export default function TrayPage() {
                 className="bg-white rounded-lg p-4 shadow-sm flex items-center gap-4"
               >
                 <div className="w-16 h-16 flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden">
-                  {item.image ? (
+                  {item.imageUrl ? (
                     <Image
-                      src={item.image}
+                      src={item.imageUrl}
                       alt={item.name}
                       width={64}
                       height={64}
@@ -230,9 +257,22 @@ export default function TrayPage() {
 
                 <div className="flex-1">
                   <h3 className="font-medium text-gray-900 mb-1">{item.name}</h3>
-                  <p className="text-maid-cafe-primary font-semibold text-sm mb-2">
-                    {item.price.toLocaleString()}đ
-                  </p>
+                  <div className="text-sm mb-2 flex items-center gap-2">
+                    {hasServiceInCart() ? (
+                      <>
+                        <span className="text-gray-400 line-through">
+                          {item.noServicePrice.toLocaleString()}đ
+                        </span>
+                        <span className="text-maid-cafe-primary font-semibold">
+                          {item.withServicePrice.toLocaleString()}đ
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-maid-cafe-primary font-semibold">
+                        {item.noServicePrice.toLocaleString()}đ
+                      </span>
+                    )}
+                  </div>
 
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2 border-[2px] border-gray-300 rounded-lg">
@@ -253,7 +293,7 @@ export default function TrayPage() {
                       </button>
                     </div>
                     <span className="font-semibold text-gray-900">
-                      {(item.price * item.quantity).toLocaleString()}đ
+                      {(getItemPrice(item) * item.quantity).toLocaleString()}đ
                     </span>
                   </div>
                 </div>
@@ -285,7 +325,7 @@ export default function TrayPage() {
                   className="w-full border-[2px] border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maid-cafe-primary"
                 />
               </div>
-              
+
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-gray-900">Tổng cộng</span>
                 <span className="text-xl font-bold text-gray-900">

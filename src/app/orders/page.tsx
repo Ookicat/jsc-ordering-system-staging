@@ -16,10 +16,15 @@ interface OrderItem {
   menuItem: {
     id: number;
     name: string;
-    price: number;
-    category: string;
+    noServicePrice: number;
+    withServicePrice: number;
+    category: {
+      id: number;
+      name: string;
+    };
     imageUrl?: string;
   };
+  price: number;
   quantity: number;
 }
 
@@ -32,6 +37,7 @@ interface Order {
   createdAt: string;
   items: OrderItem[];
   VIP: boolean;
+  totalAmount: number;
 }
 
 export default function OrdersPage() {
@@ -175,8 +181,9 @@ export default function OrdersPage() {
     }
   };
 
-  const getOrderTotal = (items: OrderItem[]) => {
-    return items.reduce((total, item) => total + item.menuItem.price * item.quantity, 0);
+  const getOrderTotal = (order: Order) => {
+    // Use totalAmount from backend if available, otherwise calculate
+    return order.totalAmount || order.items.reduce((total, item) => total + item.price * item.quantity, 0);
   };
 
   const getFilteredOrders = () => {
@@ -373,7 +380,7 @@ export default function OrdersPage() {
           <div className="space-y-4">
             {filteredOrders.map((order) => {
               const isExpanded = expandedOrderId === order.id;
-              const totalPrice = getOrderTotal(order.items);
+              const totalPrice = getOrderTotal(order);
 
               return (
                 <div
@@ -470,11 +477,11 @@ export default function OrdersPage() {
                                 {item.menuItem.name}
                               </h4>
                               <p className="text-xs text-gray-500">
-                                {item.menuItem.price.toLocaleString()}đ x {item.quantity}
+                                {item.price.toLocaleString()}đ x {item.quantity}
                               </p>
                             </div>
                             <p className="font-semibold text-gray-900">
-                              {(item.menuItem.price * item.quantity).toLocaleString()}đ
+                              {(item.price * item.quantity).toLocaleString()}đ
                             </p>
                           </div>
                         ))}
@@ -565,7 +572,7 @@ export default function OrdersPage() {
               <div className="bg-gray-50 rounded-lg p-4 text-center">
                 <p className="text-gray-600 mb-1">Tổng thanh toán</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {getOrderTotal(selectedOrderForPayment.items).toLocaleString('vi-VN')}₫
+                  {getOrderTotal(selectedOrderForPayment).toLocaleString('vi-VN')}₫
                 </p>
               </div>
 
@@ -574,7 +581,7 @@ export default function OrdersPage() {
                 <p className="text-gray-700 text-center mb-3">Quét mã QR để thanh toán</p>
                 <div className="flex justify-center">
                   <img
-                    src={`https://img.vietqr.io/image/MB-0776706371-compact.png?amount=${Math.round(getOrderTotal(selectedOrderForPayment.items))}&addInfo=JSC Maid Cafe Don ${selectedOrderForPayment.id}`}
+                    src={`https://img.vietqr.io/image/MB-0776706371-compact.png?amount=${Math.round(getOrderTotal(selectedOrderForPayment))}&addInfo=JSC Maid Cafe Don ${selectedOrderForPayment.id}`}
                     alt="VietQR Payment QR Code"
                     className="w-64 h-64 object-contain"
                   />

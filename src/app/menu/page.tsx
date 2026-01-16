@@ -6,15 +6,20 @@ import BottomNav from "../BottomNav";
 import Image from "next/image";
 import React from "react";
 import { api } from "@/lib/api";
+import toast, { Toaster } from "react-hot-toast";
 
 type TabType = "food" | "drinks" | "services";
 
 interface MenuItem {
-  id: string;
+  id: number;
   name: string;
-  price: number;
-  category: string;
-  image?: string;
+  noServicePrice: number;
+  withServicePrice: number;
+  category: {
+    id: number;
+    name: string;
+  };
+  imageUrl?: string;
 }
 
 interface CartItem extends MenuItem {
@@ -61,9 +66,9 @@ export default function MenuPage() {
   };
 
   const filteredItems = menuItems.filter((item) => {
-    if (activeTab === "food") return item.category === "Foods";
-    if (activeTab === "drinks") return item.category === "Drinks";
-    if (activeTab === "services") return item.category === "Services";
+    if (activeTab === "food") return item.category.name === "Foods";
+    if (activeTab === "drinks") return item.category.name === "Drinks";
+    if (activeTab === "services") return item.category.name === "Services";
     return false;
   });
 
@@ -97,10 +102,18 @@ export default function MenuPage() {
       ...prev,
       [item.id]: 1,
     }));
+    // Show toast notification
+    toast.success(`Đã thêm ${quantity} ${item.name} vào khay`);
   };
 
   return (
     <div className="min-h-screen bg-white pb-20">
+      <Toaster 
+        position="bottom-center"
+        containerStyle={{
+          bottom: 80,
+        }}
+      />
       <Header activeTab={activeTab} onTabChange={setActiveTab} />
       
       <main className="p-4 pt-4">
@@ -114,9 +127,9 @@ export default function MenuPage() {
                 className="bg-white rounded-lg p-4 shadow-md flex items-center gap-4"
               >
                 <div className="w-20 h-20 flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden">
-                  {item.image ? (
+                  {item.imageUrl ? (
                     <Image
-                      src={item.image}
+                      src={item.imageUrl}
                       alt={item.name}
                       width={80}
                       height={80}
@@ -132,7 +145,7 @@ export default function MenuPage() {
                 <div className="flex-1">
                   <h3 className="font-medium text-gray-900 mb-1">{item.name}</h3>
                   <p className="text-maid-cafe-primary font-semibold">
-                    {item.price.toLocaleString()}đ
+                    {item.noServicePrice.toLocaleString()}đ
                   </p>
                   
                   <div className="flex items-center gap-3 mt-3">
