@@ -14,7 +14,7 @@ export default function Header({ activeTab, onTabChange }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 bg-white border-b shadow-sm">
       <div className="text-center py-4 border-b">
-        <h1 className="text-xl font-semibold">JSC Ordering System</h1>
+        <h1 className="text-xl font-semibold text-maid-cafe-primary">JSC Ordering System</h1>
       </div>
       <nav className="flex">
         <button

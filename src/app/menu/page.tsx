@@ -38,9 +38,13 @@ export default function MenuPage() {
   }, []);
 
   useEffect(() => {
-    // Save cart to localStorage whenever it changes
+    // Save cart to localStorage and notify other components whenever it changes
     if (cart.length > 0) {
       localStorage.setItem("cart", JSON.stringify(cart));
+      window.dispatchEvent(new Event("cartUpdated"));
+    } else if (cart.length === 0) {
+      localStorage.removeItem("cart");
+      window.dispatchEvent(new Event("cartUpdated"));
     }
   }, [cart]);
 
@@ -79,19 +83,13 @@ export default function MenuPage() {
     setCart((prevCart) => {
       const existingItem = prevCart.find((cartItem) => cartItem.id === item.id);
       if (existingItem) {
-        const updatedCart = prevCart.map((cartItem) =>
+        return prevCart.map((cartItem) =>
           cartItem.id === item.id
             ? { ...cartItem, quantity: cartItem.quantity + quantity }
             : cartItem
         );
-        localStorage.setItem("cart", JSON.stringify(updatedCart));
-        window.dispatchEvent(new Event("cartUpdated"));
-        return updatedCart;
       } else {
-        const newCart = [...prevCart, { ...item, quantity }];
-        localStorage.setItem("cart", JSON.stringify(newCart));
-        window.dispatchEvent(new Event("cartUpdated"));
-        return newCart;
+        return [...prevCart, { ...item, quantity }];
       }
     });
     // Reset temp quantity to 1 after adding
@@ -113,7 +111,7 @@ export default function MenuPage() {
             {filteredItems.map((item) => (
               <div
                 key={item.id}
-                className="bg-white border rounded-lg p-4 shadow-sm flex items-center gap-4"
+                className="bg-white rounded-lg p-4 shadow-md flex items-center gap-4"
               >
                 <div className="w-20 h-20 flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden">
                   {item.image ? (
@@ -138,7 +136,7 @@ export default function MenuPage() {
                   </p>
                   
                   <div className="flex items-center gap-3 mt-3">
-                    <div className="flex items-center gap-2 border rounded-lg">
+                    <div className="flex items-center gap-2 border-[2px] border-gray-300 rounded-lg">
                       <button
                         onClick={() => updateQuantity(item.id, -1)}
                         className="px-3 py-1 text-gray-600 hover:bg-gray-100"

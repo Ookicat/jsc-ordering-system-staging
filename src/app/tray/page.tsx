@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ShoppingBag, Trash2, X } from "lucide-react";
 import { api, CreateOrderRequest } from "@/lib/api";
 import React from "react";
+import toast, { Toaster } from "react-hot-toast";
 
 interface CartItem {
   id: string;
@@ -17,7 +18,8 @@ interface CartItem {
 
 export default function TrayPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [tableNumber, setTableNumber] = useState("1");
+  const [tableNumber, setTableNumber] = useState("");
+  const [orderType, setOrderType] = useState<"dine-in" | "takeout">("dine-in");
   const [note, setNote] = useState("");
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,6 +64,10 @@ export default function TrayPage() {
 
   const handlePlaceOrder = () => {
     if (cart.length === 0) return;
+    if (!tableNumber) {
+      toast.error("Vui lòng chọn số bàn trước khi đặt món!");
+      return;
+    }
     setShowPaymentModal(true);
   };
 
@@ -79,18 +85,17 @@ export default function TrayPage() {
       };
 
       await api.createOrder(orderData);
-      
+
       // Clear cart after successful order
       setCart([]);
       localStorage.removeItem("cart");
       setNote("");
       setShowPaymentModal(false);
-      
-      // Show success message or redirect to orders page
-      alert("Đơn hàng đã được đặt thành công!");
+      toast.success("Đơn hàng đã được đặt thành công!");
+
     } catch (error) {
       console.error("Error creating order:", error);
-      alert("Có lỗi xảy ra khi đặt hàng. Vui lòng thử lại.");
+      toast.error("Có lỗi xảy ra khi đặt hàng. Vui lòng thử lại.");
     } finally {
       setIsSubmitting(false);
     }
@@ -110,18 +115,18 @@ export default function TrayPage() {
       };
 
       await api.createOrder(orderData);
-      
+
       // Clear cart after successful order
       setCart([]);
       localStorage.removeItem("cart");
       setNote("");
       setShowPaymentModal(false);
-      
-      // Show success message or redirect to orders page
-      alert("Đơn hàng đã được đặt thành công!");
+      toast.success("Đơn hàng đã được đặt thành công!");
+
+
     } catch (error) {
       console.error("Error creating order:", error);
-      alert("Có lỗi xảy ra khi đặt hàng. Vui lòng thử lại.");
+      toast.error("Có lỗi xảy ra khi đặt hàng. Vui lòng thử lại.");
     } finally {
       setIsSubmitting(false);
     }
@@ -129,10 +134,11 @@ export default function TrayPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-20">
+      <Toaster position="top-center" />
       {/* Header */}
       <header className="sticky top-0 z-50 bg-white border-b shadow-sm">
         <div className="text-center py-4">
-          <h1 className="text-xl font-semibold">JSC Ordering System</h1>
+          <h1 className="text-xl font-semibold text-maid-cafe-primary">JSC Ordering System</h1>
         </div>
       </header>
 
@@ -150,27 +156,58 @@ export default function TrayPage() {
           </div>
         ) : (
           // Cart items
-          <div className="space-y-4">
-            {/* Table selection */}
-            <div className="bg-white rounded-lg p-4 shadow-sm">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-gray-900">Món đã chọn</h2>
-                <select
-                  value={tableNumber}
-                  onChange={(e) => setTableNumber(e.target.value)}
-                  className="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maid-cafe-primary"
-                >
-                  {[...Array(20)].map((_, i) => (
-                    <option key={i + 1} value={String(i + 1)}>
-                      Bàn {i + 1}
-                    </option>
-                  ))}
-                </select>
+          <div className="flex flex-col h-[calc(100vh-180px)]">
+            {/* Table selection and order type - Fixed at top */}
+            <div className="space-y-4 mb-4 flex-shrink-0">
+              <div className="bg-white rounded-lg p-4 shadow-sm space-y-3">
+                <div className="flex items-center justify-between">
+                  <h2 className="font-semibold text-gray-900">Món đã chọn</h2>
+                  <select
+                    value={tableNumber}
+                    onChange={(e) => setTableNumber(e.target.value)}
+                    className="border-[2px] border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maid-cafe-primary"
+                  >
+                    <option value="" disabled>Chọn bàn...</option>
+                    {[...Array(9)].map((_, i) => (
+                      <option key={i + 1} value={String(i + 1)}>
+                        Bàn {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-lg p-4 shadow-sm space-y-3">
+                <div className="flex items-center gap-4">
+                  <span className="text-sm font-medium text-gray-700">Loại đơn:</span>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setOrderType("dine-in")}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${orderType === "dine-in"
+                          ? "bg-maid-cafe-primary text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        }`}
+                    >
+                      Tại quán
+                    </button>
+                    <button
+                      onClick={() => setOrderType("takeout")}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${orderType === "takeout"
+                          ? "bg-maid-cafe-primary text-white"
+                          : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                        }`}
+                    >
+                      Mang đi
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Cart items */}
-            {cart.map((item) => (
+            {/* Scrollable cart items and note */}
+            <div className="flex-1 overflow-y-auto space-y-4 mb-4">
+              {/* Cart items */}
+              {cart.map((item) => (
               <div
                 key={item.id}
                 className="bg-white rounded-lg p-4 shadow-sm flex items-center gap-4"
@@ -198,7 +235,7 @@ export default function TrayPage() {
                   </p>
 
                   <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 border rounded-lg">
+                    <div className="flex items-center gap-2 border-[2px] border-gray-300 rounded-lg">
                       <button
                         onClick={() => updateQuantity(item.id, -1)}
                         className="px-2 py-1 text-gray-600 hover:bg-gray-100"
@@ -230,22 +267,25 @@ export default function TrayPage() {
               </div>
             ))}
 
-            {/* Note section */}
-            <div className="bg-white rounded-lg p-4 shadow-sm">
-              <h3 className="font-semibold text-gray-900 mb-3">
-                Ghi chú cho bếp
-              </h3>
-              <input
-                type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Thêm ghi chú đặc biệt..."
-                className="w-full border rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maid-cafe-primary"
-              />
+              
             </div>
 
-            {/* Total and order button */}
-            <div className="bg-white rounded-lg p-4 shadow-sm space-y-4">
+            {/* Total and order button - Fixed at bottom */}
+            <div className="bg-white rounded-lg p-4 shadow-sm space-y-4 flex-shrink-0">
+              {/* Note section */}
+              <div className="bg-white rounded-lg p-4 shadow-sm">
+                <h3 className="font-semibold text-gray-900 mb-3">
+                  Ghi chú cho bếp
+                </h3>
+                <input
+                  type="text"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Thêm ghi chú đặc biệt..."
+                  className="w-full border-[2px] border-gray-300 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-maid-cafe-primary"
+                />
+              </div>
+              
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-gray-900">Tổng cộng</span>
                 <span className="text-xl font-bold text-gray-900">
@@ -294,7 +334,7 @@ export default function TrayPage() {
                 <p className="text-gray-700 text-center mb-3">Quét mã QR để thanh toán</p>
                 <div className="flex justify-center">
                   <img
-                    src={`https://img.vietqr.io/image/MB-0776706371-compact.png?amount=${Math.round(getTotalPrice())}&addInfo=JSC Maid Cafe`}
+                    src={`https://img.vietqr.io/image/MB-0776706371-compact.png?amount=${Math.round(getTotalPrice())}&addInfo=JSC Maid Cafe - ${orderType === "dine-in" ? "Tại quán" : "Mang đi"}`}
                     alt="VietQR Payment QR Code"
                     className="w-64 h-64 object-contain"
                   />

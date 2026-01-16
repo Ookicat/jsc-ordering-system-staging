@@ -21,7 +21,7 @@ export interface CreateOrderRequest {
   paid: boolean;
 }
 
-export type OrderStatus = "PENDING" | "COMPLETED" | "CANCELLED";
+export type OrderStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "CANCELLED";
 export type SortDirection = "asc" | "desc";
 
 export interface GetOrdersParams {
